@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>TOP LIVE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- Base & Fonts --- */
+        :root {
+            --app-bg: #0f172a;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-blur: 25px;
+        }
+
+        * {
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE/Edge */
+            user-select: none; /* Empêche la sélection de texte style app native */
+            -webkit-user-select: none;
+            -webkit-touch-callout: none; /* Désactive le menu contextuel sur iOS */
+        }
+
+        /* Masquer la scrollbar partout sur Webkit */
+        ::-webkit-scrollbar { 
+            display: none; 
+        }
+
+        input, textarea, select {
+            user-select: auto; /* Autorise la sélection dans les champs de texte */
+            -webkit-user-select: auto;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--app-bg);
+            color: #f8fafc;
+            overflow: hidden;
+            overscroll-behavior-y: none; /* Empêche le pull-to-refresh natif */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* --- Glassmorphism Utils Ultra Premium --- */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.5);
+        }
+        
+        .glass-input {
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: white;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-input:focus {
+            outline: none;
+            border-color: rgba(168, 85, 247, 0.6);
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.25);
+            background: rgba(0, 0, 0, 0.4);
+            transform: translateY(-2px);
+        }
+
+        /* --- iOS Style Animations & Elasticity --- */
+        .btn-elastic {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, opacity 0.2s ease;
+            will-change: transform;
+        }
+        .btn-elastic:active {
+            transform: scale(0.88);
+            opacity: 0.8;
+        }
+
+        /* Modal Slide Up with Heavy Spring (iOS Bottom Sheet) */
+        .modal-sheet {
+            transform: translateY(100%);
+            transition: transform 0.6s cubic-bezier(0.32, 0.72, 0, 1.15);
+            will-change: transform;
+        }
+        .modal-sheet.active {
+            transform: translateY(0);
+        }
+
+        /* Modal Center Zoom (iOS Alert Style) */
+        .modal-center-container {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 60;
+        }
+        .modal-center-container.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-center-content {
+            transform: scale(1.15);
+            opacity: 0;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+        }
+        .modal-center-container.active .modal-center-content {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        /* Modal Backdrop Fade */
+        .modal-backdrop {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease, backdrop-filter 0.4s ease;
+            backdrop-filter: blur(0px);
+            -webkit-backdrop-filter: blur(0px);
+        }
+        .modal-backdrop.active {
+            opacity: 1;
+            pointer-events: auto;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        /* Transaction Item Enter Animation */
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .transaction-item {
+            animation: slideInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        /* --- Liquid Background Blobs --- */
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(90px);
+            -webkit-filter: blur(90px);
+            z-index: -1;
+            opacity: 0.5;
+            animation: moveBlobs 25s infinite alternate cubic-bezier(0.4, 0, 0.2, 1);
+            will-change: transform;
+        }
+        .blob-1 { top: -10%; left: -10%; width: 350px; height: 350px; background: #9333ea; }
+        .blob-2 { bottom: -20%; right: -10%; width: 400px; height: 400px; background: #2563eb; animation-delay: -5s; }
+        .blob-3 { top: 30%; left: 50%; width: 300px; height: 300px; background: #e11d48; animation-delay: -10s; }
+
+        @keyframes moveBlobs {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+            33% { transform: translate(40px, -60px) scale(1.15) rotate(10deg); }
+            66% { transform: translate(-30px, 30px) scale(0.85) rotate(-10deg); }
+            100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+        }
+
+        /* Progress Bar Liquid */
+        .progress-bar-fill {
+            transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.5s ease;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899);
+            background-size: 200% 100%;
+            animation: gradientMove 4s ease infinite;
+        }
+        .progress-bar-fill.danger {
+            background: linear-gradient(90deg, #ef4444, #f97316);
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Category Icons Colors */
+        .cat-alimentation { color: #10b981; background: rgba(16, 185, 129, 0.15); box-shadow: inset 0 0 10px rgba(16,185,129,0.1); }
+        .cat-divertissement { color: #f59e0b; background: rgba(245, 158, 11, 0.15); box-shadow: inset 0 0 10px rgba(245,158,11,0.1); }
+        .cat-transports { color: #3b82f6; background: rgba(59, 130, 246, 0.15); box-shadow: inset 0 0 10px rgba(59,130,246,0.1); }
+        .cat-factures { color: #ef4444; background: rgba(239, 68, 68, 0.15); box-shadow: inset 0 0 10px rgba(239,68,68,0.1); }
+        .cat-shopping { color: #ec4899; background: rgba(236, 72, 153, 0.15); box-shadow: inset 0 0 10px rgba(236,72,153,0.1); }
+        .cat-autre { color: #8b5cf6; background: rgba(139, 92, 246, 0.15); box-shadow: inset 0 0 10px rgba(139,92,246,0.1); }
+
+        /* App Container for Desktop layout */
+        .app-container {
+            max-width: 480px;
+            margin: 0 auto;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            top: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            transition: top 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .toast.show { top: 20px; }
+    </style>
+</head>
+<body class="antialiased relative">
+
+    <!-- Background Liquid Blobs -->
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <!-- Main App Container -->
+    <div class="app-container">
+        
+        <!-- Header / Dashboard -->
+        <header class="pt-14 pb-4 px-6 z-10 flex-shrink-0">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h1 class="text-3xl font-bold tracking-tight text-white/95">Mon Budget</h1>
+                    <p class="text-sm text-blue-200/60 font-medium" id="current-date">Aujourd'hui</p>
+                </div>
+                <button onclick="openSettingsModal()" class="w-12 h-12 rounded-[1.2rem] glass-panel flex items-center justify-center btn-elastic text-white hover:bg-white/10 transition shadow-lg shadow-black/20">
+                    <i class="fa-solid fa-sliders text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Hero Card: Intelligence & Balance -->
+            <div class="glass-panel rounded-[2rem] p-7 relative overflow-hidden group shadow-xl shadow-black/40 border-t border-white/20">
+                <!-- Decorative reflections -->
+                <div class="absolute top-0 right-0 w-40 h-40 bg-white/10 rounded-full blur-3xl transform translate-x-1/3 -translate-y-1/3"></div>
+                <div class="absolute bottom-0 left-0 w-32 h-32 bg-blue-500/20 rounded-full blur-2xl transform -translate-x-1/2 translate-y-1/2"></div>
+                
+                <p class="text-white/60 text-sm font-semibold tracking-wide mb-1 uppercase">Reste à vivre (Net)</p>
+                <div class="flex items-baseline gap-2 mb-6">
+                    <h2 class="text-5xl font-black tracking-tight" id="balance-amount">0,00</h2>
+                    <span class="text-2xl font-bold text-white/60" id="balance-currency">€</span>
+                </div>
+                
+                <!-- Smart Data Grid -->
+                <div class="grid grid-cols-3 gap-2 text-center relative z-10">
+                    <div class="bg-black/20 rounded-2xl p-3 backdrop-blur-md border border-white/5">
+                        <p class="text-white/40 text-[10px] uppercase tracking-widest font-bold mb-1">Revenu</p>
+                        <p class="text-sm font-semibold text-white/90 truncate" id="income-amount">0</p>
+                    </div>
+                    <div class="bg-black/20 rounded-2xl p-3 backdrop-blur-md border border-white/5">
+                        <p class="text-white/40 text-[10px] uppercase tracking-widest font-bold mb-1">Épargne</p>
+                        <p class="text-sm font-semibold text-green-400 truncate" id="savings-amount">0</p>
+                    </div>
+                    <div class="bg-black/20 rounded-2xl p-3 backdrop-blur-md border border-white/5">
+                        <p class="text-white/40 text-[10px] uppercase tracking-widest font-bold mb-1">Dépenses</p>
+                        <p class="text-sm font-semibold text-red-400 truncate" id="expenses-amount">0</p>
+                    </div>
+                </div>
+
+                <!-- Liquid Progress Bar -->
+                <div class="w-full bg-black/40 rounded-full h-3 mt-6 overflow-hidden backdrop-blur-sm shadow-inner relative">
+                    <div class="absolute inset-0 bg-white/5"></div>
+                    <div id="budget-progress" class="progress-bar-fill h-full rounded-full relative z-10 shadow-[0_0_10px_rgba(139,92,246,0.5)]" style="width: 0%"></div>
+                </div>
+                <div class="flex justify-between mt-2 px-1">
+                    <span class="text-[10px] font-bold text-white/40 uppercase tracking-wider">0%</span>
+                    <span class="text-[10px] font-bold text-white/40 uppercase tracking-wider" id="progress-text">Consommé</span>
+                    <span class="text-[10px] font-bold text-white/40 uppercase tracking-wider">100%</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto px-6 pb-28 z-10" id="transactions-container">
+            <div class="flex justify-between items-end mb-5 sticky top-0 bg-transparent backdrop-blur-md py-2 z-20">
+                <h3 class="text-xl font-bold text-white/95">Historique</h3>
+                <span class="text-xs font-bold text-white/70 bg-white/10 px-3 py-1.5 rounded-full backdrop-blur-xl border border-white/10 shadow-sm" id="transaction-count">0 depense(s)</span>
+            </div>
+
+            <ul id="transaction-list" class="space-y-4">
+                <!-- Transactions via JS -->
+                <div id="empty-state" class="text-center py-12 opacity-60">
+                    <div class="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4 border border-white/10 backdrop-blur-sm">
+                        <i class="fa-solid fa-ghost text-3xl text-white/50"></i>
+                    </div>
+                    <p class="text-base font-medium">C'est bien calme ici.</p>
+                    <p class="text-xs text-white/50 mt-1">Ajoute ta première dépense !</p>
+                </div>
+            </ul>
+        </main>
+
+        <!-- Floating Action Button (FAB) -->
+        <div class="absolute bottom-8 left-0 right-0 flex justify-center z-20 pointer-events-none">
+            <button onclick="openTransactionModal()" class="pointer-events-auto btn-elastic w-16 h-16 rounded-[1.8rem] bg-gradient-to-tr from-blue-500 via-purple-500 to-pink-500 shadow-[0_10px_30px_-10px_rgba(236,72,153,0.8)] flex items-center justify-center text-white text-2xl border border-white/30 backdrop-blur-xl">
+                <i class="fa-solid fa-plus"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Backdrop Global -->
+    <div id="modal-backdrop" class="fixed inset-0 bg-black/60 modal-backdrop z-40" onclick="closeAllModals()"></div>
+
+    <!-- 1. Modal: Paramètres (Settings) -->
+    <div id="settings-modal" class="fixed bottom-0 left-0 w-full glass-panel rounded-t-[2.5rem] p-7 z-50 modal-sheet pb-12 border-t border-white/20 shadow-[0_-10px_40px_rgba(0,0,0,0.5)]">
+        <div class="w-14 h-1.5 bg-white/20 rounded-full mx-auto mb-8 cursor-grab active:cursor-grabbing"></div>
+        <h3 class="text-2xl font-bold mb-2 tracking-tight">Configuration</h3>
+        <p class="text-sm text-white/50 mb-8 font-medium">Ajuste tes revenus, tes objectifs et ta devise.</p>
+        
+        <form id="settings-form" onsubmit="saveSettings(event)">
+            <!-- Revenu -->
+            <label class="block text-xs font-bold text-white/50 uppercase tracking-wider mb-2 ml-1">Revenu Mensuel</label>
+            <div class="mb-5 relative">
+                <div class="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
+                    <i class="fa-solid fa-wallet text-white/50"></i>
+                </div>
+                <input type="number" id="setting-budget" step="0.01" required placeholder="Ex: 2500" class="w-full glass-input rounded-2xl py-4 pl-12 pr-5 text-xl font-bold placeholder-white/20">
+            </div>
+
+            <!-- Objectif d'épargne -->
+            <label class="block text-xs font-bold text-white/50 uppercase tracking-wider mb-2 ml-1">Objectif d'épargne (à mettre de côté)</label>
+            <div class="mb-5 relative">
+                <div class="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
+                    <i class="fa-solid fa-piggy-bank text-green-400/70"></i>
+                </div>
+                <input type="number" id="setting-savings" step="0.01" placeholder="Ex: 500" class="w-full glass-input rounded-2xl py-4 pl-12 pr-5 text-xl font-bold placeholder-white/20 text-green-300">
+            </div>
+
+            <!-- Devise -->
+            <label class="block text-xs font-bold text-white/50 uppercase tracking-wider mb-2 ml-1">Devise</label>
+            <div class="mb-8 relative">
+                <div class="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
+                    <i class="fa-solid fa-earth-americas text-white/50"></i>
+                </div>
+                <select id="setting-currency" required class="w-full glass-input rounded-2xl py-4 pl-12 pr-5 text-lg font-semibold appearance-none">
+                    <option value="EUR" class="text-gray-900">Euro (€)</option>
+                    <option value="USD" class="text-gray-900">US Dollar ($)</option>
+                    <option value="GBP" class="text-gray-900">British Pound (£)</option>
+                    <option value="CHF" class="text-gray-900">Franc Suisse (CHF)</option>
+                    <option value="CAD" class="text-gray-900">Dollar Canadien ($)</option>
+                    <option value="MAD" class="text-gray-900">Dirham Marocain (MAD)</option>
+                </select>
+                <div class="absolute inset-y-0 right-0 pr-5 flex items-center pointer-events-none">
+                    <i class="fa-solid fa-chevron-down text-white/40 text-sm"></i>
+                </div>
+            </div>
+
+            <button type="submit" class="w-full bg-white text-slate-900 font-bold text-lg rounded-[1.5rem] py-4 btn-elastic shadow-[0_5px_20px_rgba(255,255,255,0.3)]">
+                Sauvegarder
+            </button>
+        </form>
+    </div>
+
+    <!-- 2. Modal: Ajouter une Dépense -->
+    <div id="transaction-modal" class="fixed bottom-0 left-0 w-full glass-panel rounded-t-[2.5rem] p-7 z-50 modal-sheet pb-12 border-t border-white/20 max-h-[90vh] overflow-y-auto shadow-[0_-10px_40px_rgba(0,0,0,0.5)]">
+        <div class="w-14 h-1.5 bg-white/20 rounded-full mx-auto mb-8"></div>
+        <h3 class="text-2xl font-bold mb-6 tracking-tight text-center">Nouvelle Dépense</h3>
+        
+        <form id="transaction-form" onsubmit="addTransaction(event)">
+            <!-- Montant -->
+            <div class="mb-5 relative flex justify-center">
+                <input type="number" id="tx-amount" step="0.01" required placeholder="0.00" class="w-3/4 bg-transparent border-b-2 border-white/20 text-center text-5xl font-black py-2 focus:outline-none focus:border-purple-400 transition-colors placeholder-white/20 text-white mb-2">
+            </div>
+
+            <!-- Titre -->
+            <div class="mb-4">
+                <input type="text" id="tx-title" required placeholder="Qu'avez-vous acheté ?" class="w-full glass-input rounded-2xl py-4 px-5 font-medium placeholder-white/40 text-lg">
+            </div>
+
+            <!-- Catégorie -->
+            <div class="mb-4 relative">
+                <select id="tx-category" required class="w-full glass-input rounded-2xl py-4 px-5 font-medium appearance-none text-lg">
+                    <option value="" disabled selected class="text-gray-800">Choisir une catégorie...</option>
+                    <option value="alimentation" class="text-gray-800">🛒 Alimentation & Courses</option>
+                    <option value="divertissement" class="text-gray-800">🍿 Divertissement & Sorties</option>
+                    <option value="transports" class="text-gray-800">🚗 Transports & Essence</option>
+                    <option value="shopping" class="text-gray-800">🛍️ Shopping & Vêtements</option>
+                    <option value="factures" class="text-gray-800">📄 Factures & Abonnements</option>
+                    <option value="autre" class="text-gray-800">✨ Autre</option>
+                </select>
+                <div class="absolute inset-y-0 right-0 pr-5 flex items-center pointer-events-none">
+                    <i class="fa-solid fa-chevron-down text-white/40 text-sm"></i>
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="mb-8">
+                <textarea id="tx-desc" placeholder="Note (optionnel)" rows="2" class="w-full glass-input rounded-2xl py-4 px-5 font-medium placeholder-white/40 resize-none"></textarea>
+            </div>
+
+            <button type="submit" class="w-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 text-white font-bold text-lg rounded-[1.5rem] py-4 btn-elastic shadow-[0_10px_20px_-5px_rgba(168,85,247,0.5)] border border-white/20">
+                Ajouter
+            </button>
+        </form>
+    </div>
+
+    <!-- 3. Modal iOS Central (Confirmation Suppression) -->
+    <div id="confirm-modal" class="fixed inset-0 flex items-center justify-center p-6 modal-center-container">
+        <div class="glass-panel modal-center-content w-full max-w-[320px] rounded-[2rem] p-0 overflow-hidden shadow-2xl shadow-black/60 border border-white/20 backdrop-blur-2xl bg-slate-900/40">
+            <div class="p-6 text-center">
+                <div class="w-16 h-16 rounded-full bg-red-500/20 mx-auto flex items-center justify-center mb-4 border border-red-500/30 text-red-400">
+                    <i class="fa-solid fa-trash-can text-2xl"></i>
+                </div>
+                <h4 class="text-xl font-bold mb-2">Supprimer la dépense ?</h4>
+                <p class="text-sm text-white/60 font-medium">Cette action est irréversible. Le montant sera recrédité sur votre budget.</p>
+            </div>
+            <!-- Boutons style iOS Alert -->
+            <div class="flex border-t border-white/10">
+                <button onclick="closeConfirmModal()" class="flex-1 py-4 text-white/70 font-semibold text-lg hover:bg-white/5 transition active:bg-white/10">
+                    Annuler
+                </button>
+                <div class="w-[1px] bg-white/10"></div>
+                <button onclick="executeDelete()" class="flex-1 py-4 text-red-500 font-bold text-lg hover:bg-red-500/10 transition active:bg-red-500/20">
+                    Supprimer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast glass-panel px-6 py-3 rounded-full flex items-center gap-3 border border-white/10 shadow-xl">
+        <i class="fa-solid fa-check-circle text-green-400"></i>
+        <span class="text-sm font-bold" id="toast-msg">Succès !</span>
+    </div>
+
+    <script>
+        /**
+         * State de l'application (Géré avec LocalStorage de manière sécurisée)
+         */
+        const defaultState = {
+            budget: 0,
+            savings: 0, // Objectif d'épargne
+            currency: 'EUR',
+            transactions: []
+        };
+
+        let appState = { ...defaultState };
+        let pendingDeleteId = null; // ID de la transaction à supprimer
+
+        // Chargement du LocalStorage
+        const loadState = () => {
+            try {
+                const saved = localStorage.getItem('liquidBudgetApp');
+                if (saved) {
+                    appState = JSON.parse(saved);
+                }
+            } catch (e) {
+                console.warn("LocalStorage n'est pas disponible.", e);
+            }
+        };
+
+        // Sauvegarde dans le LocalStorage
+        const saveStateLocal = () => {
+            try {
+                localStorage.setItem('liquidBudgetApp', JSON.stringify(appState));
+            } catch (e) {
+                console.warn("Erreur lors de la sauvegarde.", e);
+            }
+        };
+
+        // Configurations fixes
+        const categoriesConfig = {
+            alimentation: { icon: 'fa-basket-shopping', class: 'cat-alimentation' },
+            divertissement: { icon: 'fa-ticket', class: 'cat-divertissement' },
+            transports: { icon: 'fa-car', class: 'cat-transports' },
+            shopping: { icon: 'fa-bag-shopping', class: 'cat-shopping' },
+            factures: { icon: 'fa-file-invoice-dollar', class: 'cat-factures' },
+            autre: { icon: 'fa-star', class: 'cat-autre' }
+        };
+
+        // Formateur monétaire intelligent
+        const formatCurrency = (amount) => {
+            return new Intl.NumberFormat('fr-FR', { 
+                style: 'currency', 
+                currency: appState.currency,
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(amount);
+        };
+
+        // Séparer le montant de la devise pour le design du gros chiffre
+        const getCurrencySymbol = () => {
+            // Astuce pour extraire le symbole localisé
+            const parts = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: appState.currency }).formatToParts(0);
+            return parts.find(p => p.type === 'currency').value;
+        };
+
+        const initDate = () => {
+            const options = { weekday: 'long', day: 'numeric', month: 'long' };
+            const today = new Date().toLocaleDateString('fr-FR', options);
+            document.getElementById('current-date').innerText = today.charAt(0).toUpperCase() + today.slice(1);
+        };
+
+        const updateDashboard = () => {
+            const totalExpenses = appState.transactions.reduce((acc, curr) => acc + curr.amount, 0);
+            
+            // Calcul Intelligent: Reste à vivre = Revenu - Objectif Épargne - Dépenses
+            const netBalance = appState.budget - appState.savings - totalExpenses;
+            
+            // Formatage séparé pour le gros chiffre
+            const formattedBalance = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(netBalance);
+            
+            document.getElementById('balance-amount').innerText = formattedBalance;
+            document.getElementById('balance-currency').innerText = getCurrencySymbol();
+            
+            document.getElementById('income-amount').innerText = formatCurrency(appState.budget);
+            document.getElementById('savings-amount').innerText = formatCurrency(appState.savings);
+            document.getElementById('expenses-amount').innerText = formatCurrency(totalExpenses);
+
+            // Mise à jour de la jauge liquide
+            const barEl = document.getElementById('budget-progress');
+            const progressText = document.getElementById('progress-text');
+            const balanceAmountEl = document.getElementById('balance-amount');
+            const balanceCurrencyEl = document.getElementById('balance-currency');
+            
+            // Calcul de la jauge par rapport au budget total (Revenu)
+            let progressPercent = 0;
+            if (appState.budget > 0) {
+                // On inclut les dépenses dans la jauge. On pourrait inclure l'épargne mais c'est mieux de visualiser la conso
+                progressPercent = (totalExpenses / (appState.budget - appState.savings)) * 100; 
+                // La jauge représente la conso du budget "disponible" (Revenu - Epargne)
+            }
+            
+            if (!isFinite(progressPercent) || progressPercent < 0) progressPercent = 0;
+            let displayPercent = progressPercent > 100 ? 100 : progressPercent;
+            
+            barEl.style.width = `${displayPercent}%`;
+            progressText.innerText = `${Math.round(progressPercent)}% Consommé`;
+
+            // Style si dépassement
+            if (netBalance < 0) {
+                balanceAmountEl.classList.remove('text-white');
+                balanceCurrencyEl.classList.remove('text-white/60');
+                balanceAmountEl.classList.add('text-red-400');
+                balanceCurrencyEl.classList.add('text-red-400/80');
+                barEl.classList.add('danger');
+            } else {
+                balanceAmountEl.classList.add('text-white');
+                balanceCurrencyEl.classList.add('text-white/60');
+                balanceAmountEl.classList.remove('text-red-400');
+                balanceCurrencyEl.classList.remove('text-red-400/80');
+                barEl.classList.remove('danger');
+            }
+        };
+
+        const renderTransactions = () => {
+            const listEl = document.getElementById('transaction-list');
+            const emptyState = document.getElementById('empty-state');
+            const countEl = document.getElementById('transaction-count');
+
+            countEl.innerText = `${appState.transactions.length} dépense${appState.transactions.length > 1 ? 's' : ''}`;
+
+            listEl.innerHTML = '';
+
+            if (appState.transactions.length === 0) {
+                listEl.appendChild(emptyState);
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            const sortedTx = [...appState.transactions].reverse();
+
+            sortedTx.forEach((tx, index) => {
+                const catInfo = categoriesConfig[tx.category] || categoriesConfig['autre'];
+                
+                const li = document.createElement('li');
+                li.className = `transaction-item glass-panel rounded-3xl p-4 flex items-center justify-between shadow-lg shadow-black/20 border border-white/10 hover:bg-white/5 transition-colors`;
+                // Effet cascade rapide
+                li.style.animationDelay = `${index * 0.08}s`; 
+
+                li.innerHTML = `
+                    <div class="flex items-center gap-4 flex-1 overflow-hidden">
+                        <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-xl ${catInfo.class} shrink-0">
+                            <i class="fa-solid ${catInfo.icon}"></i>
+                        </div>
+                        <div class="flex-1 min-w-0 pr-2">
+                            <h4 class="font-bold text-white/95 truncate text-lg">${tx.title}</h4>
+                            <p class="text-xs font-medium text-white/50 truncate mt-0.5">${tx.description || '—'}</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-col items-end shrink-0 pl-2">
+                        <p class="font-black text-white text-lg tracking-tight">- ${formatCurrency(tx.amount)}</p>
+                        <button onclick="requestDelete(${tx.id})" class="text-white/30 hover:text-red-400 transition mt-1 p-2 -mr-2 rounded-full hover:bg-red-500/10 active:scale-90">
+                            <i class="fa-solid fa-trash-can text-sm"></i>
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(li);
+            });
+        };
+
+        const saveSettings = (e) => {
+            e.preventDefault();
+            const budgetVal = parseFloat(document.getElementById('setting-budget').value) || 0;
+            const savingsVal = parseFloat(document.getElementById('setting-savings').value) || 0;
+            const currencyVal = document.getElementById('setting-currency').value;
+
+            appState.budget = budgetVal;
+            appState.savings = savingsVal;
+            appState.currency = currencyVal;
+
+            saveStateLocal();
+            updateDashboard();
+            renderTransactions(); // Nécessaire car la devise a pu changer
+            closeAllModals();
+            showToast("Paramètres sauvegardés");
+        };
+
+        const addTransaction = (e) => {
+            e.preventDefault();
+            
+            const amount = parseFloat(document.getElementById('tx-amount').value);
+            const title = document.getElementById('tx-title').value;
+            const category = document.getElementById('tx-category').value;
+            const description = document.getElementById('tx-desc').value;
+
+            if (amount > 0 && title && category) {
+                const newTx = {
+                    id: Date.now(),
+                    amount,
+                    title,
+                    category,
+                    description,
+                    date: new Date()
+                };
+
+                appState.transactions.push(newTx);
+                saveStateLocal();
+                
+                updateDashboard();
+                renderTransactions();
+                
+                document.getElementById('transaction-form').reset();
+                closeAllModals();
+                showToast("Dépense ajoutée");
+            }
+        };
+
+        // Système de suppression avec confirmation iOS
+        const requestDelete = (id) => {
+            pendingDeleteId = id;
+            openConfirmModal();
+        };
+
+        const executeDelete = () => {
+            if (pendingDeleteId) {
+                appState.transactions = appState.transactions.filter(tx => tx.id !== pendingDeleteId);
+                saveStateLocal();
+                updateDashboard();
+                renderTransactions();
+                showToast("Dépense effacée");
+            }
+            closeConfirmModal();
+        };
+
+        // --- GESTION DES MODALES ---
+        const backdrop = document.getElementById('modal-backdrop');
+        const settingsModal = document.getElementById('settings-modal');
+        const transactionModal = document.getElementById('transaction-modal');
+        const confirmModal = document.getElementById('confirm-modal');
+
+        const openSettingsModal = () => {
+            document.getElementById('setting-budget').value = appState.budget || '';
+            document.getElementById('setting-savings').value = appState.savings || '';
+            document.getElementById('setting-currency').value = appState.currency;
+            
+            backdrop.classList.add('active');
+            settingsModal.classList.add('active');
+        };
+
+        const openTransactionModal = () => {
+            const fab = document.querySelector('.btn-elastic.w-16');
+            fab.style.transform = 'scale(0.85) rotate(45deg)';
+            setTimeout(() => { fab.style.transform = 'scale(1) rotate(0)'; }, 300);
+
+            backdrop.classList.add('active');
+            transactionModal.classList.add('active');
+            setTimeout(() => { document.getElementById('tx-amount').focus(); }, 400);
+        };
+
+        const openConfirmModal = () => {
+            // Le backdrop devient un peu plus sombre
+            backdrop.classList.add('active');
+            confirmModal.classList.add('active');
+        };
+
+        const closeConfirmModal = () => {
+            confirmModal.classList.remove('active');
+            pendingDeleteId = null;
+            // Si on ferme juste la confirmation, on ne ferme pas le grand backdrop si on vient d'ailleurs, 
+            // mais ici la confirmation vient du main screen.
+            backdrop.classList.remove('active');
+        };
+
+        const closeAllModals = () => {
+            // Si on est dans le confirm modal, on empêche la fermeture par clic sur backdrop 
+            // pour forcer le choix (style iOS)
+            if (confirmModal.classList.contains('active')) return;
+
+            backdrop.classList.remove('active');
+            settingsModal.classList.remove('active');
+            transactionModal.classList.remove('active');
+        };
+
+        // --- TOAST NOTIFICATIONS ---
+        let toastTimeout;
+        const showToast = (message) => {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = message;
+            
+            toast.classList.add('show');
+            clearTimeout(toastTimeout);
+            
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        };
+
+        // --- INIT APP ---
+        window.onload = () => {
+            loadState(); // Charger les données du tel (localStorage)
+            initDate();
+            updateDashboard();
+            renderTransactions();
+            
+            // Si c'est la toute première fois (Revenu à 0)
+            setTimeout(() => {
+                if (appState.budget === 0 && appState.transactions.length === 0) {
+                    openSettingsModal();
+                }
+            }, 600);
+        };
+    </script>
+</body>
+</html>
